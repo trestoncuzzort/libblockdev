@@ -187,6 +187,31 @@ class SwapTestCase(SwapTest):
         on = BlockDev.swap_swapstatus("/dev/mapper/%s" % dm_name)
         self.assertFalse(on)
 
+    @tag_test(TestTags.REGRESSION)
+    def test_swapstatus_name_prefix(self):
+        """Verify that swapstatus compares the whole device name"""
+
+        succ = BlockDev.swap_mkswap(self.loop_dev, None, None)
+        self.assertTrue(succ)
+
+        succ = BlockDev.swap_swapon(self.loop_dev, -1)
+        self.assertTrue(succ)
+
+        on = BlockDev.swap_swapstatus(self.loop_dev)
+        self.assertTrue(on)
+
+        # a name that is only the beginning of the name of the active swap,
+        # like /dev/sda1 and /dev/sda10, is a different device
+        on = BlockDev.swap_swapstatus(self.loop_dev[:-1])
+        self.assertFalse(on)
+
+        # and so is a longer name that begins with it
+        on = BlockDev.swap_swapstatus(self.loop_dev + "1")
+        self.assertFalse(on)
+
+        succ = BlockDev.swap_swapoff(self.loop_dev)
+        self.assertTrue(succ)
+
 
 class SwapDepsTest(SwapTest):
     @tag_test(TestTags.NOSTORAGE)
